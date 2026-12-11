@@ -1,6 +1,15 @@
 const jwt = require("jsonwebtoken");
 const db = require("../../db");
 
+// Caché corta de usuarios autenticados: evita una consulta a la BD por cada
+// petición. Si un usuario se desactiva, deja de tener acceso en <= 30s.
+const USER_CACHE_TTL_MS = 30 * 1000;
+const userCache = new Map();
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of userCache) if (now - v.at > USER_CACHE_TTL_MS) userCache.delete(k);
+}, 60 * 1000).unref();
+
 const authenticate = async (req, res, next) => {
   try {
     // 1. Obtener el token del header Authorization
@@ -33,7 +42,7 @@ const authenticate = async (req, res, next) => {
     }
 
     // 4. Verificar y decodificar el token
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || "your-secret-key");
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
 
     if (!decoded || !decoded.id) {
       return res.status(401).json({
@@ -59,7 +68,15 @@ const authenticate = async (req, res, next) => {
       WHERE u.idusuario = $1 AND u.estado = 0
     `;
     
-    const userResult = await db.query(userQuery, [decoded.id]);
+    const cached = userCache.get(decoded.id);
+    let userResult;
+    if (cached && Date.now() - cached.at <= USER_CACHE_TTL_MS) {
+      userResult = cached.result;
+    } else {
+      userResult = await db.query(userQuery, [decoded.id]);
+      if (userResult.rows.length > 0) userCache.set(decoded.id, { at: Date.now(), result: userResult });
+      else userCache.delete(decoded.id);
+    }
     
     if (userResult.rows.length === 0) {
       return res.status(401).json({
@@ -85,7 +102,9 @@ const authenticate = async (req, res, next) => {
 
     next();
   } catch (error) {
-    console.error("Authentication error:", error);
+    if (error.name !== "TokenExpiredError" && error.name !== "JsonWebTokenError") {
+      console.error("Authentication error:", error);
+    }
 
     let errorMessage = "Authentication failed";
     if (error.name === "TokenExpiredError") {
@@ -140,7 +159,7 @@ const verifyBodegaAccess = (req, res, next) => {
 
   // Si el usuario es Asistente, solo tiene acceso a su bodega asignada
   if (req.user.rol === 'Asistente') {
-    if (parseInt(bodegaId) !== req.user.idbodega) {
+    if (parseInt(bodegaId) !== Number(req.user.idbodega)) {
       return res.status(403).json({
         success: false,
         message: "No tiene acceso a esta bodega"
@@ -171,7 +190,13 @@ const filterByUserBodega = (req, res, next) => {
   next();
 };
 
+const clearUserCache = (idusuario) => {
+  if (idusuario === undefined) userCache.clear();
+  else userCache.delete(Number(idusuario));
+};
+
 module.exports = {
+  clearUserCache,
   authenticate,
   authorize,
   verifyBodegaAccess,    // Exportar nuevo middleware

@@ -49,7 +49,7 @@ const getOrCreateCaja = async (client, idbodega, tipo) => {
 
 const registrarMovimientoCaja = async (client, idcaja, idusuario, monto, tipo, descripcion, idventa = null) => {
   const cajaActual = await client.query(
-    `SELECT total FROM caja WHERE idcaja = $1`,
+    `SELECT total FROM caja WHERE idcaja = $1 FOR UPDATE`,
     [idcaja]
   );
 

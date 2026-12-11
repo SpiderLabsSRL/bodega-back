@@ -1043,15 +1043,19 @@ const BodegaService = {
   },
 
   updateStock: async (idproducto, idbodega, cantidad) => {
+    const cantidadNum = Number(cantidad);
+    if (!Number.isInteger(cantidadNum)) {
+      throw new Error("La cantidad debe ser un número entero");
+    }
     const result = await query(
       `UPDATE producto_bodega 
        SET stock = stock + $1 
-       WHERE idproducto = $2 AND idbodega = $3
+       WHERE idproducto = $2 AND idbodega = $3 AND stock + $1 >= 0
        RETURNING idproducto, idbodega, stock`,
-      [cantidad, idproducto, idbodega]
+      [cantidadNum, idproducto, idbodega]
     );
     if (result.rows.length === 0) {
-      throw new Error("Producto no encontrado en esta bodega");
+      throw new Error("Producto no encontrado en esta bodega o el stock quedaría negativo");
     }
     return result.rows[0];
   },
@@ -1066,6 +1070,15 @@ const BodegaService = {
     idbodegaDestino,
     cantidad
   ) => {
+    const cantidadNum = Number(cantidad);
+    if (!Number.isInteger(cantidadNum) || cantidadNum <= 0) {
+      throw new Error("La cantidad a transferir debe ser un número entero mayor a 0");
+    }
+    if (Number(idbodegaOrigen) === Number(idbodegaDestino)) {
+      throw new Error("La bodega origen y destino no pueden ser la misma");
+    }
+    cantidad = cantidadNum;
+
     const client = await pool.connect();
 
     try {
@@ -1075,7 +1088,8 @@ const BodegaService = {
         `SELECT pb.idproducto, p.nombre, pb.stock, pb.idbodega
          FROM producto_bodega pb
          JOIN productos p ON pb.idproducto = p.idproducto
-         WHERE pb.idproducto = $1 AND pb.idbodega = $2 AND p.estado = 0`,
+         WHERE pb.idproducto = $1 AND pb.idbodega = $2 AND p.estado = 0
+         FOR UPDATE OF pb`,
         [idproducto, idbodegaOrigen]
       );
 

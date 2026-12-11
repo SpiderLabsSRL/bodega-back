@@ -1,4 +1,5 @@
 const usersService = require("../services/usersService");
+const { clearUserCache } = require("../middleware/auth");
 
 const getUsuarios = async (req, res) => {
   try {
@@ -75,6 +76,7 @@ const updateUsuario = async (req, res) => {
       idbodega,
     });
 
+    clearUserCache(id);
     res.json(usuarioActualizado);
   } catch (error) {
     console.error("Error en updateUsuario:", error);
@@ -85,7 +87,11 @@ const updateUsuario = async (req, res) => {
 const deleteUsuario = async (req, res) => {
   try {
     const { id } = req.params;
+    if (req.user && Number(id) === Number(req.user.id)) {
+      return res.status(400).json({ error: "No puede eliminar su propio usuario" });
+    }
     await usersService.deleteUsuario(parseInt(id));
+    clearUserCache(id);
     res.status(204).send();
   } catch (error) {
     console.error("Error en deleteUsuario:", error);
@@ -96,7 +102,11 @@ const deleteUsuario = async (req, res) => {
 const toggleUsuarioStatus = async (req, res) => {
   try {
     const { id } = req.params;
+    if (req.user && Number(id) === Number(req.user.id)) {
+      return res.status(400).json({ error: "No puede desactivar su propio usuario" });
+    }
     const usuario = await usersService.toggleUsuarioStatus(parseInt(id));
+    clearUserCache(id);
     res.json(usuario);
   } catch (error) {
     console.error("Error en toggleUsuarioStatus:", error);

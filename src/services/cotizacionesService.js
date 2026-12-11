@@ -1,5 +1,11 @@
 const { query, pool } = require("../../db");
 
+const COTIZACION_UPDATABLE_FIELDS = new Set([
+  "vigencia", "cliente_nombre", "cliente_telefono", "cliente_direccion",
+  "tipo_pago", "sub_total", "descuento", "total", "abono", "saldo",
+  "idcliente", "idbodega",
+]);
+
 const cotizacionesService = {
   // Crear cotización
   createCotizacion: async (cotizacionData) => {
@@ -260,7 +266,8 @@ const cotizacionesService = {
       let paramCount = 1;
       
       for (const [key, value] of Object.entries(updateData)) {
-        if (key !== 'items' && value !== undefined) {
+        // Solo columnas permitidas: evita inyección SQL vía nombres de campo
+        if (key !== 'items' && value !== undefined && COTIZACION_UPDATABLE_FIELDS.has(key)) {
           fields.push(`${key} = $${paramCount}`);
           values.push(value);
           paramCount++;

@@ -13,7 +13,7 @@ const getNotes = async () => {
 const createNote = async (titulo, contenido) => {
   try {
     const result = await query(
-      "INSERT INTO notas (titulo, contenido, fecha) VALUES ($1, $2, CURRENT_DATE) RETURNING *",
+      "INSERT INTO notas (titulo, contenido, fecha) VALUES ($1, $2, (NOW() AT TIME ZONE 'America/La_Paz')::date) RETURNING *",
       [titulo, contenido]
     );
     return result.rows[0];
@@ -26,7 +26,7 @@ const createNote = async (titulo, contenido) => {
 const updateNote = async (id, titulo, contenido) => {
   try {
     const result = await query(
-      "UPDATE notas SET titulo = $1, contenido = $2, fecha = CURRENT_DATE WHERE idnota = $3 RETURNING *",
+      "UPDATE notas SET titulo = $1, contenido = $2, fecha = (NOW() AT TIME ZONE 'America/La_Paz')::date WHERE idnota = $3 RETURNING *",
       [titulo, contenido, id]
     );
     

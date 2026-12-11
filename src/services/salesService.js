@@ -295,7 +295,7 @@ const registrarMovimientoCaja = async (
   idventa = null
 ) => {
   const cajaActual = await client.query(
-    `SELECT total FROM caja WHERE idcaja = $1`,
+    `SELECT total FROM caja WHERE idcaja = $1 FOR UPDATE`,
     [idcaja]
   );
 
@@ -364,6 +364,23 @@ const processSale = async (saleData, userId, idbodega = null) => {
     }
 
     console.log("🏢 Bodega final para la venta:", idbodega);
+
+    // Validar items recibidos
+    if (!Array.isArray(saleData.items) || saleData.items.length === 0) {
+      throw new Error("La venta no tiene productos");
+    }
+    for (const item of saleData.items) {
+      const cant = Number(item.cantidad);
+      if (!Number.isInteger(cant) || cant <= 0) {
+        throw new Error("Cantidad inválida en uno de los productos");
+      }
+      if (Number(item.precio_unitario) < 0 || Number(item.subtotal_linea) < 0) {
+        throw new Error("Precio inválido en uno de los productos");
+      }
+    }
+    if (Number(saleData.total) < 0 || Number(saleData.descuento) < 0) {
+      throw new Error("El total o el descuento de la venta no es válido");
+    }
 
     // Verificar stock para cada producto
     for (const item of saleData.items) {
@@ -441,16 +458,15 @@ const processSale = async (saleData, userId, idbodega = null) => {
       const updateStockResult = await client.query(
         `UPDATE producto_bodega 
          SET stock = stock - $1 
-         WHERE idproducto = $2 AND idbodega = $3
+         WHERE idproducto = $2 AND idbodega = $3 AND stock >= $1
          RETURNING stock`,
         [item.cantidad, item.idproducto, idbodega]
       );
 
+      // Condición atómica: si otra venta simultánea consumió el stock, se aborta
       if (updateStockResult.rows.length === 0) {
-        await client.query(
-          `INSERT INTO producto_bodega (idproducto, idbodega, stock, stock_minimo)
-           VALUES ($1, $2, -$3, 0)`,
-          [item.idproducto, idbodega, item.cantidad]
+        throw new Error(
+          `Stock insuficiente para el producto ${item.idproducto}. Otra venta pudo haberlo consumido.`
         );
       }
 

@@ -168,7 +168,7 @@ exports.registrarMovimientoCaja = async (idcaja, idusuario, monto, tipo, descrip
     await client.query("BEGIN");
 
     const cajaActual = await client.query(
-      `SELECT total FROM caja WHERE idcaja = $1`,
+      `SELECT total FROM caja WHERE idcaja = $1 FOR UPDATE`,
       [idcaja]
     );
 
@@ -216,7 +216,7 @@ exports.abrirCaja = async (idcaja, idusuario, montoInicial, descripcion = 'Apert
     await client.query("BEGIN");
 
     const caja = await client.query(
-      `SELECT idcaja, total, estado_caja FROM caja WHERE idcaja = $1`,
+      `SELECT idcaja, total, estado_caja FROM caja WHERE idcaja = $1 FOR UPDATE`,
       [idcaja]
     );
 
@@ -285,7 +285,7 @@ exports.cerrarCaja = async (idcaja, idusuario, montoCierre = null, descripcion =
     await client.query("BEGIN");
 
     const caja = await client.query(
-      `SELECT idcaja, total, estado_caja FROM caja WHERE idcaja = $1`,
+      `SELECT idcaja, total, estado_caja FROM caja WHERE idcaja = $1 FOR UPDATE`,
       [idcaja]
     );
 
@@ -363,7 +363,7 @@ exports.crearTransferencia = async (data) => {
     await client.query("BEGIN");
 
     const cajaOrigen = await client.query(
-      `SELECT idcaja, total, estado_caja, tipo, idbodega FROM caja WHERE idcaja = $1`,
+      `SELECT idcaja, total, estado_caja, tipo, idbodega FROM caja WHERE idcaja = $1 FOR UPDATE`,
       [idcaja_origen]
     );
 
@@ -467,7 +467,7 @@ exports.aprobarTransferencia = async (idtransferencia, idusuario_aprobador) => {
     const data = transferencia.rows[0];
 
     const cajaOrigen = await client.query(
-      `SELECT idcaja, total FROM caja WHERE idcaja = $1`,
+      `SELECT idcaja, total FROM caja WHERE idcaja = $1 FOR UPDATE`,
       [data.idcaja_origen]
     );
 

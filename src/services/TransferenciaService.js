@@ -127,7 +127,7 @@ exports.crearTransferencia = async (data) => {
 
     // Verificar que la caja origen existe
     const cajaOrigen = await client.query(
-      `SELECT idcaja, total, estado_caja, tipo, idbodega FROM caja WHERE idcaja = $1`,
+      `SELECT idcaja, total, estado_caja, tipo, idbodega FROM caja WHERE idcaja = $1 FOR UPDATE`,
       [idcaja_origen]
     );
 
@@ -250,7 +250,7 @@ exports.aprobarTransferencia = async (idtransferencia, idusuario_aprobador, idbo
 
     // Obtener saldo actual de la caja del admin
     const cajaAdminActual = await client.query(
-      `SELECT total FROM caja WHERE idcaja = $1`,
+      `SELECT total FROM caja WHERE idcaja = $1 FOR UPDATE`,
       [cajaAdmin.idcaja]
     );
     const saldoAdminActual = cajaAdminActual.rows.length > 0 ? parseFloat(cajaAdminActual.rows[0].total) : 0;

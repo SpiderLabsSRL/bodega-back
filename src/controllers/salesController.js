@@ -60,7 +60,8 @@ const processSale = async (req, res) => {
     const saleData = req.body;
     console.log("📥 Datos de venta recibidos:", saleData);
 
-    const userId = saleData.userId || req.headers["user-id"];
+    // El usuario sale del token (no se confía en el ID enviado por el cliente)
+    const userId = (req.user && req.user.id) || saleData.userId;
     let idbodega = saleData.idbodega || req.headers["bodega-id"];
 
     console.log("👤 userId:", userId);
@@ -74,7 +75,12 @@ const processSale = async (req, res) => {
     res.json(result);
   } catch (error) {
     console.error("Error in processSale:", error);
-    if (error.message.includes("caja está cerrada")) {
+    if (
+      error.message.includes("caja está cerrada") ||
+      error.message.includes("Stock insuficiente") ||
+      error.message.includes("inválid") ||
+      error.message.includes("no tiene productos")
+    ) {
       res.status(400).json({ error: error.message });
     } else {
       res.status(500).json({ error: error.message });

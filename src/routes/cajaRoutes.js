@@ -1,6 +1,9 @@
 // src/routes/cajaRoutes.js
 const express = require("express");
 const router = express.Router();
+const { authorize } = require("../middleware/auth");
+// Solo un administrador puede aprobar, observar o rechazar transferencias
+const soloAdmin = authorize(["Admin"]);
 const cajaController = require("../controllers/cajaController");
 
 // Ruta para obtener todas las transacciones de caja
@@ -22,13 +25,13 @@ router.post("/caja/transacciones", cajaController.createTransaccionCaja);
 router.get("/caja/transferencias/pendientes", cajaController.getTransferenciasPendientes);
 
 // Ruta para aprobar transferencia
-router.put("/caja/transferencias/:idtransferencia/aprobar", cajaController.aprobarTransferencia);
+router.put("/caja/transferencias/:idtransferencia/aprobar", soloAdmin, cajaController.aprobarTransferencia);
 
 // Ruta para observar transferencia
-router.put("/caja/transferencias/:idtransferencia/observar", cajaController.observarTransferencia);
+router.put("/caja/transferencias/:idtransferencia/observar", soloAdmin, cajaController.observarTransferencia);
 
 // Ruta para rechazar transferencia
-router.put("/caja/transferencias/:idtransferencia/rechazar", cajaController.rechazarTransferencia);
+router.put("/caja/transferencias/:idtransferencia/rechazar", soloAdmin, cajaController.rechazarTransferencia);
 
 // Ruta para obtener información de una caja
 router.get("/caja/:idcaja", cajaController.getCajaInfo);

@@ -49,7 +49,7 @@ exports.getUserTransactions = async (userId) => {
       FROM transacciones_caja tc
       INNER JOIN usuarios u ON tc.idusuario = u.idusuario
       WHERE tc.idusuario = $1
-        AND DATE(tc.fecha) = CURRENT_DATE
+        AND DATE(tc.fecha) = (NOW() AT TIME ZONE 'America/La_Paz')::date
       ORDER BY tc.fecha DESC
       LIMIT 50
       `,

@@ -77,7 +77,7 @@ const ventasService = {
 
       // Si no hay filtros de fecha, mostrar solo ventas de hoy por defecto - SIN CONVERSIÓN
       if (!filtros.fechaEspecifica && !filtros.fechaInicio) {
-        whereConditions.push(`DATE(v.fecha_hora) = CURRENT_DATE`);
+        whereConditions.push(`DATE(v.fecha_hora) = (NOW() AT TIME ZONE 'America/La_Paz')::date`);
       }
 
       const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
@@ -183,7 +183,7 @@ const ventasService = {
 
       // Si no hay filtros de fecha, mostrar solo ventas de hoy por defecto - SIN CONVERSIÓN
       if (!filtros.fechaEspecifica && !filtros.fechaInicio) {
-        whereConditions.push(`DATE(v.fecha_hora) = CURRENT_DATE`);
+        whereConditions.push(`DATE(v.fecha_hora) = (NOW() AT TIME ZONE 'America/La_Paz')::date`);
       }
 
       const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
@@ -228,7 +228,7 @@ const ventasService = {
         INNER JOIN usuarios u ON v.idusuario = u.idusuario
         LEFT JOIN bodegas b ON v.idbodega = b.idbodega
         LEFT JOIN clientes c ON v.idcliente = c.idcliente
-        WHERE DATE(v.fecha_hora) = CURRENT_DATE
+        WHERE DATE(v.fecha_hora) = (NOW() AT TIME ZONE 'America/La_Paz')::date
           AND u.usuario = $1
         ORDER BY v.fecha_hora DESC
       `;

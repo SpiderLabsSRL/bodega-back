@@ -189,7 +189,7 @@ exports.getTransferenciasPendientes = async (req, res) => {
 exports.aprobarTransferencia = async (req, res) => {
   try {
     const { idtransferencia } = req.params;
-    const idusuario_aprobador = req.body.idusuario_aprobador || req.headers["user-id"];
+    const idusuario_aprobador = (req.user && req.user.id) || req.body.idusuario_aprobador; // aprobador tomado del token
 
     if (!idusuario_aprobador) {
       return res.status(401).json({ error: "Se requiere ID de usuario aprobador" });
@@ -207,7 +207,7 @@ exports.observarTransferencia = async (req, res) => {
   try {
     const { idtransferencia } = req.params;
     const { observacion } = req.body;
-    const idusuario_aprobador = req.body.idusuario_aprobador || req.headers["user-id"];
+    const idusuario_aprobador = (req.user && req.user.id) || req.body.idusuario_aprobador; // aprobador tomado del token
 
     if (!idusuario_aprobador) {
       return res.status(401).json({ error: "Se requiere ID de usuario aprobador" });
@@ -233,7 +233,7 @@ exports.rechazarTransferencia = async (req, res) => {
   try {
     const { idtransferencia } = req.params;
     const { motivo } = req.body;
-    const idusuario_aprobador = req.body.idusuario_aprobador || req.headers["user-id"];
+    const idusuario_aprobador = (req.user && req.user.id) || req.body.idusuario_aprobador; // aprobador tomado del token
 
     if (!idusuario_aprobador) {
       return res.status(401).json({ error: "Se requiere ID de usuario aprobador" });

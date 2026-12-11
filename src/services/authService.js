@@ -26,7 +26,7 @@ const authenticateUser = async (usuario, contraseña) => {
     if (result.rows.length === 0) {
       return {
         success: false,
-        message: "Usuario no encontrado"
+        message: "Usuario o contraseña incorrectos"
       };
     }
 
@@ -38,7 +38,7 @@ const authenticateUser = async (usuario, contraseña) => {
     if (!isPasswordValid) {
       return {
         success: false,
-        message: "Contraseña incorrecta"
+        message: "Usuario o contraseña incorrectos"
       };
     }
 
@@ -58,7 +58,7 @@ const authenticateUser = async (usuario, contraseña) => {
         rol: user.rol,
         idbodega: user.idbodega  // Incluir bodega en el token
       },
-      process.env.JWT_SECRET || "your-secret-key",
+      process.env.JWT_SECRET,
       { expiresIn: "24h" }
     );
 
