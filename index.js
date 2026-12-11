@@ -2,7 +2,7 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const compression = require("compression");
-const { connectDB } = require("./db");
+const { connectDB, query } = require("./db");
 const { authenticate, authorize } = require("./src/middleware/auth");
 
 const app = express();
@@ -122,6 +122,19 @@ setInterval(() => {
 }, LOGIN_WINDOW_MS).unref();
 
 // ============================================
+// HEALTH CHECK PÚBLICO (UptimeRobot / monitoreo)
+// No expone datos: solo confirma que el servidor y la BD responden.
+// ============================================
+app.get("/api/health", async (req, res) => {
+  try {
+    await query("SELECT 1");
+    res.json({ status: "ok", db: "ok", time: new Date().toISOString() });
+  } catch (error) {
+    res.status(503).json({ status: "error", db: "down" });
+  }
+});
+
+// ============================================
 // AUTENTICACIÓN GLOBAL
 // Antes casi ninguna ruta exigía token: cualquiera podía crear usuarios,
 // borrar productos o leer la caja. Ahora todas las rutas /api requieren
@@ -137,7 +150,9 @@ const publicRoutes = [
 app.use("/api", (req, res, next) => {
   if (req.method === "OPTIONS") return next();
   const isPublic = publicRoutes.some(
-    (r) => r.method === req.method && r.path.test(req.path)
+    (r) =>
+      (r.method === req.method || (r.method === "GET" && req.method === "HEAD")) &&
+      r.path.test(req.path)
   );
   if (isPublic) return next();
   return authenticate(req, res, next);
