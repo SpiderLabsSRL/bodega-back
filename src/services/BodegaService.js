@@ -260,14 +260,14 @@ const BodegaService = {
   // FUNCIONES PARA PRODUCTOS EN BODEGA (OPTIMIZADAS)
   // ============================================
 
-  getProductosByBodega: async (idbodega) => {
+  getProductosByBodega: async (idbodega, { sinImagen = false } = {}) => {
     const result = await query(
       `SELECT 
          p.idproducto,
          p.nombre,
          p.descripcion,
          p.estado,
-         p.imagen,
+         ${sinImagen ? "NULL::bytea AS imagen" : "p.imagen"},
          p.precio_venta,
          p.precio_compra,
          p.codigo_barras,

@@ -245,7 +245,10 @@ const BodegaController = {
   getProductosByBodega: async (req, res) => {
     try {
       const { idbodega } = req.params;
-      const productos = await BodegaService.getProductosByBodega(idbodega);
+      // ?sinImagen=1 omite las imágenes (el frontend ya las tiene en caché)
+      const productos = await BodegaService.getProductosByBodega(idbodega, {
+        sinImagen: req.query.sinImagen === "1",
+      });
       res.json(productos);
     } catch (error) {
       console.error("Error en getProductosByBodega:", error);
