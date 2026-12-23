@@ -125,13 +125,22 @@ setInterval(() => {
 // HEALTH CHECK PÚBLICO (UptimeRobot / monitoreo)
 // No expone datos: solo confirma que el servidor y la BD responden.
 // ============================================
-app.get("/api/health", async (req, res) => {
+const healthCheck = async (req, res) => {
   try {
     await query("SELECT 1");
     res.json({ status: "ok", db: "ok", time: new Date().toISOString() });
   } catch (error) {
     res.status(503).json({ status: "error", db: "down" });
   }
+};
+
+app.get("/api/health", healthCheck);
+
+// Enlace que usa UptimeRobot: sin token responde solo el estado (200/503).
+// Con token sigue la ruta normal y devuelve la lista de clientes.
+app.get("/api/clientes/clientes", (req, res, next) => {
+  if (req.headers.authorization) return next();
+  return healthCheck(req, res);
 });
 
 // ============================================
